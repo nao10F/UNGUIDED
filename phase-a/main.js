@@ -129,9 +129,8 @@
   function shoot(){
     if(mode!=='play'||w.reloadLeft>0)return;
     cameraPose();
-    const muzzle=gun.muzzle.getWorldPosition(vec()),axis=camera.getWorldDirection(vec());
-    // Fixed camera-relative vanishing point for the off-centre prop. Never reads target state.
-    const direction=U.origin.clone().addScaledVector(axis,62).sub(muzzle).normalize();
+    const muzzle=gun.muzzle.getWorldPosition(vec());
+    const direction=camera.localToWorld(gun.aimPoint.clone()).sub(muzzle).normalize();
     const bore=forward.clone().applyQuaternion(gun.muzzle.getWorldQuaternion(new T.Quaternion()));
     if(U.fire(muzzle,direction,bore)){
       lastShotTime=w.time;
@@ -194,11 +193,17 @@
   function objects(){
     target.g.visible=!w.respawn;target.g.position.copy(w.target);target.g.scale.setScalar(cfg.size);
     target.g.rotation.set(0,w.yaw,0);
-    target.shell.rotation.set(w.wasHit?w.wreckRoll:0,0,w.wasHit?-w.wreckAge*.8:0);
+    target.shell.rotation.set(w.wasHit?w.wreckRoll:0,0,w.wasHit?-w.wreckPitch:0,'ZXY');
     target.exhaust.visible=!w.wasHit;
-    const rotorAngle=(w.time+idleTime)*38;
     for(const rotor of target.rotors){
-      rotor.rotation.y=Math.sign(rotor.position.x*rotor.position.z)*rotorAngle;
+      let spinTime=w.time+idleTime;
+      if(w.wasHit){
+        const stopTime=Math.sign(rotor.position.z)===w.wreckSide ? .12 : .65;
+        const coast=Math.min(w.wreckAge,stopTime);
+        // Integrate the decreasing speed so the blades stop at their actual angle.
+        spinTime+=coast*(1-.5*coast/stopTime)-w.wreckAge;
+      }
+      rotor.rotation.y=Math.sign(rotor.position.x*rotor.position.z)*spinTime*38;
     }
     for(const [id,v] of rocketViews){
       if(!w.rockets.some(r=>r.id===id)){scene.remove(v.g);rocketViews.delete(id);spareViews.push(v)}

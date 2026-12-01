@@ -7,7 +7,7 @@ window.UG = {};
   const launchRange = {min:20,max:70};
   const defaults = Object.freeze({
     speed:1, distance:68, size:1, launch:38, drive:44, ignition:.12, burn:1.22, fall:2.4,
-    reload:1.75, smoke:2.6, density:1, effects:1, blastSize:2, recoil:1, shake:1, sensitivity:1, fov:58, sfx:.72, ambience:.38
+    reload:1.75, smoke:2.6, density:1, effects:1, blastSize:3, recoil:1, shake:1, sensitivity:1, fov:58, sfx:.72, ambience:.38
   });
   const cfg = {...defaults};
   const dt = 1/120;
@@ -21,7 +21,7 @@ window.UG = {};
   ];
   const world = {
     time:0, targetPhase:-.42, target:vec(), oldTarget:vec(), yaw:0, oldYaw:0, sign:1, wasHit:false,
-    respawn:0, wreckVelocity:vec(), wreckRoll:0, wreckAge:0, targetId:1,
+    respawn:0, wreckVelocity:vec(), wreckSide:1, wreckRoll:0, wreckPitch:0, wreckAge:0, targetId:1,
     rockets:[], shots:0, hits:0, reloadLeft:0, events:[]
   };
   function positionTarget() {
@@ -71,8 +71,13 @@ window.UG = {};
   }
   function destroy(rocket,t) {
     const impact=rocket.prev.clone().lerp(rocket.p,t);
-    world.wasHit=true; world.hits++; world.wreckAge=0; world.wreckRoll=0;
-    world.wreckVelocity.set(Math.cos(world.targetPhase)*10*cfg.speed,.9,-1.8);
+    const center=world.oldTarget.clone().lerp(world.target,t);
+    const yaw=T.MathUtils.lerp(world.oldYaw,world.yaw,t);
+    const localZ=(impact.x-center.x)*Math.sin(yaw)+(impact.z-center.z)*Math.cos(yaw);
+    world.wreckSide=localZ>=0?1:-1;
+    world.wasHit=true; world.hits++; world.wreckAge=0; world.wreckRoll=0; world.wreckPitch=0;
+    world.wreckVelocity.subVectors(world.target,world.oldTarget).multiplyScalar(1/dt);
+    world.wreckVelocity.y=-2.6;
     world.events.push({type:'hit',p:impact,id:rocket.id});
   }
   function updateTarget() {
@@ -89,13 +94,18 @@ window.UG = {};
       }
     } else {
       world.wreckAge+=dt;
-      world.wreckRoll+=dt*(1.2+world.wreckAge*1.4);
-      world.wreckVelocity.y-=dt*10;
+      const age=world.wreckAge;
+      world.wreckRoll=world.wreckSide*(.72*(1-Math.exp(-12*age))+.54*(1-Math.exp(-2*age)));
+      world.wreckPitch=1.02*(1-(1+3*age)*Math.exp(-3*age));
+      world.wreckVelocity.y-=dt*21;
       world.target.addScaledVector(world.wreckVelocity,dt);
-      const floor=U.floorHeight(world.target.x,world.target.z);
-      if(world.target.y<=floor+.3) {
-        world.target.y=floor;
-        world.events.push({type:'crash',p:world.target.clone(),water:floor<=.01});
+      const noseReach=1.65*cfg.size*Math.cos(world.wreckPitch);
+      const noseX=world.target.x+noseReach*Math.cos(world.yaw);
+      const noseZ=world.target.z-noseReach*Math.sin(world.yaw);
+      const noseY=world.target.y-cfg.size*(.23+1.65*Math.sin(world.wreckPitch));
+      const floor=U.floorHeight(noseX,noseZ);
+      if(noseY<=floor) {
+        world.events.push({type:'crash',p:vec(noseX,floor,noseZ),water:floor<=.01});
         world.respawn=1.05;
       }
     }

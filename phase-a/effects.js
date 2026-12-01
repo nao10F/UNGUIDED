@@ -222,7 +222,8 @@
     }
     function sound(e,pan){
       if(!ac||ac.state!=='running')return;
-      const launch=e.type==='launch',big=e.type==='hit',delay=launch?0:.09;
+      const launch=e.type==='launch',big=e.type==='hit',crash=e.type==='crash';
+      const delay=crash?.025:launch?0:.09;
       const t=ac.currentTime+delay,len=launch?.96:big?.92:.44;
       const stereo=ac.createStereoPanner();stereo.pan.value=pan;stereo.connect(fx);
       const {n,gain,filter}=connectNoise(stereo,launch?1750:e.water?1300:780,.001,false);
@@ -230,9 +231,12 @@
       if(launch)gain.gain.exponentialRampToValueAtTime(.19,t+.11);
       gain.gain.exponentialRampToValueAtTime(.001,t+len);filter.frequency.exponentialRampToValueAtTime(launch?440:230,t+len);
       n.start(t);n.stop(t+len);n.onended=()=>{n.disconnect();gain.disconnect();filter.disconnect();stereo.disconnect()};
-      const osc=ac.createOscillator(),g=ac.createGain();osc.type='sine';osc.frequency.setValueAtTime(launch?160:100,t);
-      osc.frequency.exponentialRampToValueAtTime(launch?46:28,t+.4);g.gain.setValueAtTime(big?.68:.43,t);g.gain.exponentialRampToValueAtTime(.001,t+.42);
-      osc.connect(g).connect(stereo);osc.start(t);osc.stop(t+.42);osc.onended=()=>{osc.disconnect();g.disconnect()};
+      const osc=ac.createOscillator(),g=ac.createGain();
+      const toneLength=crash?.22:.42;
+      osc.type='sine';osc.frequency.setValueAtTime(crash?76:launch?160:100,t);
+      osc.frequency.exponentialRampToValueAtTime(launch?46:28,t+toneLength-.02);
+      g.gain.setValueAtTime(crash?.75:big?.68:.43,t);g.gain.exponentialRampToValueAtTime(.001,t+toneLength);
+      osc.connect(g).connect(stereo);osc.start(t);osc.stop(t+toneLength);osc.onended=()=>{osc.disconnect();g.disconnect()};
     }
     function update(pan){if(motorGain){motorGain.gain.value=U.world.wasHit?0:.038;motorPan.pan.value=pan;drone.frequency.value=81+8*Math.cos(U.world.targetPhase)}}
     return {start,sound,update,levels,pause:()=>{if(ac)ac.suspend().catch(()=>{})},mute:v=>{muted=v;levels()}};

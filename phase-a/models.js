@@ -54,13 +54,15 @@
     for(let i=0;i<3;i++)box(g,0x555849,-.127,-.070,-.275+i*.041,.053,.065,.035).rotation.z=-.23;
     const cuff=box(g,0x77745a,-.128,-.215,-.055,.15,.19,.32);cuff.rotation.x=.55;
     const muzzle=new T.Object3D();muzzle.position.z=-.755;g.add(muzzle);
+    const aimPoint=U.vec(0,0,-62); // Fixed in camera space, shared by the barrel pose and the shot.
     function pose(kick,ads,aspect){
       const inset=Math.min(1,aspect/1.55);
       const hip=1-ads;
       g.position.set(.40*inset*hip,-.323*hip-sight.position.y*g.scale.y*ads,-.54+.052*kick);
-      g.rotation.set(.053*hip+kick*(.016+.065*hip),.111*hip,(-.075-.03*kick)*hip,'YXZ');
+      const barrelYaw=Math.atan2(g.position.x,g.position.z-aimPoint.z);
+      g.rotation.set(.053*hip+kick*(.016+.065*hip),barrelYaw,(-.075-.03*kick)*hip,'YXZ');
     }
-    return {g,muzzle,pose};
+    return {g,muzzle,aimPoint,pose};
   }
   function drone(scene){
     const g=new T.Group(),shell=new T.Group();g.add(shell);scene.add(g);
