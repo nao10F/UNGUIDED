@@ -19,15 +19,18 @@ window.UG = {};
     ...rotorCenters.map(([x,y,z])=>[x,y,z,.62,.21,.58]),
     [-1.45,.47,0,.39,.42,.15]
   ];
-  const world = {
+  const initialWorld = () => ({
     time:0, targetPhase:-.42, target:vec(), oldTarget:vec(), yaw:0, oldYaw:0, sign:1, wasHit:false,
     respawn:0, wreckVelocity:vec(), wreckSide:1, wreckRoll:0, wreckPitch:0, wreckAge:0, targetId:1,
     rockets:[], shots:0, hits:0, reloadLeft:0, events:[]
-  };
+  });
+  const world = initialWorld();
+  let route = null;
   function positionTarget() {
     world.target.set(Math.sin(world.targetPhase)*cfg.distance*.80, origin.y+7.3, -cfg.distance);
     world.sign = Math.cos(world.targetPhase)>=0 ? 1 : -1;
     world.yaw = Math.acos(Math.max(-1,Math.min(1,Math.cos(world.targetPhase)*4)));
+    if(route) route.position(world,cfg);
   }
   function placeTarget() {
     positionTarget();
@@ -35,6 +38,12 @@ window.UG = {};
     world.oldYaw=world.yaw;
   }
   placeTarget();
+  function resetWorld(nextRoute) {
+    Object.assign(world,initialWorld());
+    route=nextRoute;
+    if(route) world.targetPhase=route.entry(world.targetId);
+    placeTarget();
+  }
   function fire(muzzle, direction, bore=direction) {
     if(world.reloadLeft>0) return null;
     const rocket = {id:++world.shots, p:muzzle.clone(), prev:muzzle.clone(), axis:direction.clone().normalize(),
@@ -90,7 +99,9 @@ window.UG = {};
       world.respawn=Math.max(0,world.respawn-dt);
       if(!world.respawn) {
         world.targetPhase=world.sign>0?Math.PI+.55:-.55;
-        world.wasHit=false; world.targetId++; placeTarget();
+        world.wasHit=false; world.targetId++;
+        if(route) world.targetPhase=route.entry(world.targetId);
+        placeTarget();
       }
     } else {
       world.wreckAge+=dt;
@@ -137,5 +148,5 @@ window.UG = {};
       world.rockets.splice(i,1);
     }
   }
-  Object.assign(U,{cfg,defaults,launchRange,world,dt,origin,rotorCenters,vec,fire,step,placeTarget});
+  Object.assign(U,{cfg,defaults,launchRange,world,dt,origin,rotorCenters,vec,fire,step,placeTarget,resetWorld});
 })();

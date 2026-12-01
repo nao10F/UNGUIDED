@@ -85,7 +85,7 @@
       if(!count)return;
       for(const a of Object.values(geo.attributes)){a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true}
     }
-    return {sample,draw};
+    return {sample,draw,clear(){trails.clear();geo.setDrawRange(0,0)}};
   }
   function particles(scene){
     const smoke=exhaust(scene);
@@ -192,7 +192,13 @@
         attr.clearUpdateRanges();attr.addUpdateRange(0,pool.length*attr.itemSize);attr.needsUpdate=true;
       }
     }
-    return {burst,update,draw};
+    function clear(){
+      smoke.clear();pool.length=0;wreckClock=0;geo.setDrawRange(0,0);
+      for(const {m} of rings){scene.remove(m);m.material.dispose()}
+      for(const {m} of pieces)scene.remove(m);
+      rings.length=pieces.length=0;
+    }
+    return {burst,update,draw,clear};
   }
   function audio(){
     let ac,master,fx,ambient,noise,wind,drone,muted=false,motorGain,motorPan;

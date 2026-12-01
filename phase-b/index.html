@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#19221f">
+  <meta name="color-scheme" content="dark">
+  <title>UNGUIDED</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../phase-a/range.css">
+  <link rel="stylesheet" href="campaign.css">
+</head>
+<body data-mode="standby">
+  <canvas id="world" aria-label="UNGUIDED 射撃サンドボックス"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header>
+    <div class="brand"><i class="insignia" aria-hidden="true"></i>UNGUIDED</div>
+    <span class="header-rule"></span><span class="mode-label" id="range-name">ステージ射撃</span>
+    <div class="tools">
+      <button id="mute" class="tool" aria-label="音声を切り替える" aria-pressed="false"><span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="audio-label">音声 ON</span></button>
+      <button id="configure" class="tool" aria-controls="settings"><span class="sliders-icon" aria-hidden="true">☷</span> 調整</button>
+    </div>
+  </header>
+  <main>
+    <div class="compass" aria-label="視点の方位"><div id="compass-tape"></div><b id="heading">000</b></div>
+    <div id="reticle" aria-hidden="true"><i></i></div>
+    <section class="brief" id="brief">
+      <h1>UNGUIDED</h1>
+      <button id="start" class="primary"><span class="play-icon"></span><strong>ステージ選択</strong></button>
+      <button id="free" class="secondary">自由射撃</button>
+    </section>
+    <section id="selection" class="overlay-card stage-list" hidden aria-labelledby="select-title">
+      <div class="eyebrow">STAGE SELECT</div><h2 id="select-title">ステージ選択</h2>
+      <div id="stage-cards"></div>
+      <button class="secondary" id="back-title">タイトルへ</button>
+    </section>
+    <section id="results" class="overlay-card" hidden aria-labelledby="result-title">
+      <div id="result-stage" class="eyebrow"></div><h2 id="result-title">ステージクリア</h2>
+      <dl id="score"></dl><p id="record-note"></p>
+      <div class="actions"><button id="next-stage" class="primary">次のステージへ</button><button id="retry-stage" class="secondary">再挑戦</button><button id="result-select" class="secondary">ステージ選択</button></div>
+    </section>
+    <section id="pause" class="overlay-card" hidden aria-labelledby="pause-title">
+      <div class="eyebrow">RANGE CONTROL</div><h2 id="pause-title">一時停止</h2>
+      <p id="pause-reason">射撃場の時間を停止しています。</p>
+      <button id="resume" class="primary"><span class="play-icon"></span><strong>射撃を再開</strong></button>
+      <button id="leave-run" class="secondary">ステージ選択へ</button> <button id="pause-settings" class="secondary">開発用パネル</button>
+    </section>
+    <section id="settings" class="overlay-card settings" hidden aria-labelledby="settings-title">
+      <div class="eyebrow">DEBUG / PRACTICE</div><h2 id="settings-title">開発用パネル</h2>
+      <p id="settings-note"></p><div id="controls"></div>
+      <div class="form-footer"><button id="defaults" class="secondary">既定値に戻す</button><button id="close-settings" class="primary">戻る</button></div>
+    </section>
+    <div id="error" class="overlay-card" role="alert" hidden><h2>3D描画を開始できません</h2><p>WebGL 2 に対応したブラウザで、グラフィック アクセラレーションを有効にしてから再読み込みしてください。</p><button id="retry" class="primary">再読み込み</button></div>
+    <div id="save-warning" role="status" hidden></div><div id="fallback-hint" hidden>ドラッグで視点移動 <span>·</span> 短いクリックで発射</div>
+  </main>
+  <footer>
+    <div class="site-id"><span class="status-light"></span><b id="station-status">STANDBY</b><span class="divider"></span><span id="tally">撃墜 0</span></div>
+    <div class="bindings"><span><kbd>マウス</kbd> 視点</span><span><kbd>LMB</kbd> 発射</span><span><kbd>RMB</kbd> 照準器</span><span><kbd>ESC</kbd> 停止</span></div>
+    <div class="chamber"><span class="cartridge" aria-hidden="true"></span><b id="ammo">01</b><em>/ ∞</em><span id="load">装填済</span></div>
+  </footer>
+  <script src="../phase-a/vendor/three.r180.min.js"></script>
+  <script src="../phase-a/simulation.js"></script><script src="../phase-a/range.js"></script><script src="../phase-a/models.js"></script><script src="../phase-a/effects.js"></script><script src="stages.js"></script><script src="campaign.js"></script><script src="../phase-a/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+.brief .secondary { background:#1b2729df; margin-left:.45rem; padding:12px 22px; }
+.stage-list { width:min(600px,94vw); }
+.stage-list,.overlay-card { max-height:calc(100dvh - 28px); overflow:auto; }
+#stage-cards { margin:16px 0 20px; }
+.stage-row { display:grid; grid-template-columns:112px 1fr auto; gap:14px; align-items:center; border-top:1px solid var(--line); padding:14px 0; }
+.stage-preview { position:relative; }
+.stage-preview img { display:block; width:100%; height:auto; border-radius:2px; }
+.stage-number { position:absolute; bottom:0; left:0; background:#182527eb; padding:2px 6px; font:600 .86rem var(--mono); color:var(--orange); }
+.stage-row[data-locked=true] img { filter:saturate(.4); opacity:.65; }
+.stage-row h3 { margin:0; font-size:1.16rem; }
+.stage-row p { margin:3px 0; font-size:.82rem; }
+.stage-row small { color:#c6cdbf; font-size:.74rem; }
+.stage-row[data-locked=true] .stage-number { color:#89958e; }
+.stage-actions { display:grid; gap:5px; }
+.stage-actions button { padding:6px 16px; font-size:.84rem; }
+button:disabled { background:transparent; color:#b2bcb6; border:1px solid var(--line); cursor:default; }
+.actions,#pause { display:flex; gap:9px; flex-wrap:wrap; }
+#pause h2,#pause p,#pause .eyebrow { width:100%; margin-bottom:0; }
+#pause #resume { width:100%; }
+#score { display:grid; grid-template-columns:1fr auto; border-top:1px solid var(--line); margin-top:18px; }
+#score dt,#score dd { padding:9px 0; margin:0; border-bottom:1px solid var(--line); }
+#score dd { text-align:right; font-family:var(--mono); }
+#save-warning { position:fixed; top:68px; left:12px; max-width:min(430px,90vw); padding:8px 12px; background:#293635; color:#ffe5c5; font-size:.78rem; z-index:5; }
+body:is([data-mode=standby],[data-mode=selection],[data-mode=results]) :is(.compass,#reticle,.bindings,.chamber,#tally,.site-id .divider) { visibility:hidden; }
+@media(max-width:850px){body[data-mode=play] #tally { display:inline; }}
+@media(max-width:480px){.stage-row { grid-template-columns:58px 1fr auto; gap:8px; }.stage-list { padding:18px; }.stage-number { font-size:.72rem; }}

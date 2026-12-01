@@ -1,9 +1,11 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id),canvas=$('world'),T=window.THREE,U=window.UG;
+  const campaign=U.campaign;
   function unavailable(error){
     document.body.dataset.mode='error';
     $('brief').hidden=$('settings').hidden=$('pause').hidden=true;
+    campaign?.display('error');
     $('error').hidden=false;$('retry').onclick=()=>location.reload();
     $('configure').disabled=$('mute').disabled=true;
     console.error('UNGUIDED could not render the range.',error);
@@ -41,7 +43,7 @@
     const empty=w.reloadLeft>.00001;
     $('ammo').textContent=empty?'00':'01';
     $('load').textContent=empty?'装填中':'装填済';
-    $('tally').textContent='撃墜 '+w.hits;
+    $('tally').textContent='撃墜 '+w.hits+(campaign?.quota?' / '+campaign.quota:'');
   }
   const settings=[
     ['標的',[['speed','横断速度',.45,1.65,.05],['distance','飛行距離',48,92,2],['size','機体サイズ',.75,1.6,.05]]],
@@ -63,8 +65,8 @@
     for(const [key,name,min,max,step] of rows){
       const label=document.createElement('label'),input=document.createElement('input'),output=document.createElement('output');
       label.className='setting';label.append(document.createTextNode(name),input,output);
-      Object.assign(input,{type:'range',min,max,step,id:'set-'+key});output.htmlFor=input.id;
-      input.addEventListener('input',()=>{cfg[key]=Number(input.value);applyValues(key)});
+      Object.assign(input,{type:'range',min,max:campaign&&key==='distance'?140:max,step,id:'set-'+key});output.htmlFor=input.id;
+      input.addEventListener('input',()=>{cfg[key]=Number(input.value);applyValues(key);campaign?.rememberSettings()});
       fields.push({key,input,output});$('controls').append(label);
     }
   }
@@ -74,6 +76,7 @@
     $('brief').hidden=next!=='standby';$('pause').hidden=next!=='paused';$('settings').hidden=next!=='settings';
     $('fallback-hint').hidden=next!=='play'||!fallback;
     $('station-status').textContent={standby:'STANDBY',play:'RANGE LIVE',paused:'PAUSED',settings:'PRACTICE'}[next];
+    campaign?.display(next);
     if(next!=='play'){
       ++lockAttempt;adsHeld=false;drag=null;audio.pause();
       if(document.pointerLockElement===canvas) document.exitPointerLock();
@@ -105,10 +108,10 @@
     }else if(mode==='play'&&!fallback)pause('ポインターロックを解除しました。');
   });
   document.addEventListener('pointerlockerror',()=>{if(mode==='play'&&!document.pointerLockElement){fallback=true;$('fallback-hint').hidden=false}});
-  function openSettings(){if(mode==='settings')return;settingsReturn=mode==='standby'?'standby':'paused';setMode('settings');$('close-settings').focus()}
+  function openSettings(){if(mode==='settings'||campaign?.finishing)return;settingsReturn=mode==='standby'?'standby':'paused';setMode('settings');$('close-settings').focus()}
   $('configure').onclick=$('pause-settings').onclick=openSettings;
   $('close-settings').onclick=()=>{setMode(settingsReturn);$(settingsReturn==='paused'?'resume':'start').focus()};
-  $('defaults').onclick=()=>{Object.assign(cfg,U.defaults);applyValues('all')};
+  $('defaults').onclick=()=>{Object.assign(cfg,U.defaults,campaign?.defaults());applyValues('all');campaign?.rememberSettings()};
   $('mute').onclick=()=>{muted=!muted;audio.mute(muted);$('audio-label').textContent=muted?'音声 OFF':'音声 ON';$('mute').setAttribute('aria-pressed',String(muted))};
   function look(dx,dy){
     const amount=.00225*cfg.sensitivity*(1-.35*ads);
@@ -127,7 +130,7 @@
     camera.updateMatrixWorld(true);
   }
   function shoot(){
-    if(mode!=='play'||w.reloadLeft>0)return;
+    if(mode!=='play'||w.reloadLeft>0||campaign?.finishing)return;
     cameraPose();
     const muzzle=gun.muzzle.getWorldPosition(vec());
     const direction=camera.localToWorld(gun.aimPoint.clone()).sub(muzzle).normalize();
@@ -187,6 +190,7 @@
   function tick(){
     U.step();
     for(const e of w.events){fx.burst(e);audio.sound(e,panFor(e.p))}
+    campaign?.observe(w);
     w.events.length=0;fx.update();
     ads+=(Number(adsHeld)-ads)*(1-Math.exp(-U.dt*17));
   }
@@ -225,12 +229,21 @@
     const elapsed=clamp((now-previous)/1000,0,.25);previous=now;
     if(mode==='play'){
       accumulator+=elapsed;
-      while(accumulator+1e-10>=U.dt){tick();accumulator-=U.dt}
+      while(mode==='play'&&accumulator+1e-10>=U.dt){accumulator-=U.dt;tick()}
       audio.update(panFor(w.target));
     }else if(mode==='standby')idleTime+=elapsed;
     cameraPose();objects();fx.draw(camera,canvas.height);hudTime+=elapsed;
     if(hudTime>=.04){hudTime=0;hud()}
     renderer.render(scene,camera);requestAnimationFrame(frame);
   }
+  campaign?.connect({
+    setMode,
+    begin(config,route){
+      Object.assign(cfg,U.defaults,config);
+      fx.clear();U.resetWorld(route);applyValues('all');
+      yaw=0;pitch=.055;ads=0;adsHeld=false;drag=null;idleTime=0;lastShotTime=-Infinity;
+      setMode('standby');start();
+    }
+  });
   try{cameraPose();objects();hud();renderer.compile(scene,camera);requestAnimationFrame(frame)}catch(error){unavailable(error)}
 })();
