@@ -32,15 +32,39 @@ for(const stage of current.stages.slice(1)) {
   Object.assign(current.cfg,current.defaults,stage.config);
   for(const id of [1,2]){
     current.resetWorld(stage.route);
-    const w=current.world;w.targetId=id;w.targetPhase=stage.route.entry(id);
-    let clearance=Infinity,minHeight=Infinity,maxHeight=-Infinity;
-    for(let t=0;t<2*Math.PI;t+=.01) {
-      w.targetPhase=t;current.placeTarget();
+    const w=current.world;w.targetId=id;w.targetPhase=stage.route.entry(id);current.placeTarget();
+    const end=w.targetPhase+2*Math.PI;
+    let clearance=Infinity,minHeight=Infinity,maxHeight=-Infinity,nearest=Infinity,farthest=0;
+    let lowAngle=90,highAngle=0,climbs=false,descends=false,cruises=false;
+    while(w.targetPhase<end) {
+      current.step();
       clearance=Math.min(clearance,w.target.y-current.floorHeight(w.target.x,w.target.z));
+      const range=w.target.distanceTo(current.origin);
+      if(stage.id==='03'){
+        for(let d=1;d<range;d+=1){
+          const fraction=d/range;
+          const y=current.origin.y+(w.target.y-current.origin.y)*fraction;
+          assert.ok(y>current.floorHeight(w.target.x*fraction,w.target.z*fraction),'Terrain obscures target from player');
+        }
+      }
+      nearest=Math.min(nearest,range);farthest=Math.max(farthest,range);
+      const angle=Math.asin((w.target.y-current.origin.y)/range)*180/Math.PI;
+      lowAngle=Math.min(lowAngle,angle);highAngle=Math.max(highAngle,angle);
       minHeight=Math.min(minHeight,w.target.y);maxHeight=Math.max(maxHeight,w.target.y);
+      const dy=w.target.y-w.oldTarget.y;
+      climbs ||= dy>.01;descends ||= dy<-.01;cruises ||= dy===0;
+      const dx=w.target.x-w.oldTarget.x,dz=w.target.z-w.oldTarget.z;
+      assert.ok((Math.cos(w.yaw)*dx-Math.sin(w.yaw)*dz)/Math.hypot(dx,dz)>.99,'Drone faces along its track');
     }
-    console.log('Stage',stage.id,'target',id,'clearance',clearance.toFixed(2),'altitude range',(maxHeight-minHeight).toFixed(2));
+    console.log('Stage',stage.id,'target',id,'range',nearest.toFixed(1),farthest.toFixed(1),'elevation',lowAngle.toFixed(1),highAngle.toFixed(1),'height change',(maxHeight-minHeight).toFixed(1));
     assert.ok(clearance>1.5,'Route crosses terrain');
-    assert.equal(maxHeight-minHeight>4,stage.id==='03' && id%2===1);
+    if(stage.id==='02'){
+      assert.equal(maxHeight,minHeight);
+      assert.ok(nearest<15 && farthest>75 && highAngle>75 && highAngle<84,'Track must pass within view overhead and recede offshore');
+    }else{
+      assert.ok(nearest>=68 && nearest<=80 && farthest<=112,'Full crossing stays within the adjusted range');
+      assert.ok(maxHeight-minHeight>=20 && highAngle-lowAngle>12,'Height change must remain visible');
+      assert.ok(climbs && descends && cruises,'Every target climbs, descends and levels off');
+    }
   }
 }
