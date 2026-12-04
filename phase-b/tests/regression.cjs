@@ -28,19 +28,20 @@ function sample(U,tick) {
 for(let tick=0;tick<1600;tick++) assert.equal(sample(current,tick),sample(original,tick),'tick '+tick);
 assert.equal(current.world.hits,1);
 console.log('Stage 01 matches the Phase A world, contacts, wreck, reload and recoil for 1600 ticks.');
-for(const stage of current.stages.slice(1)) {
+for(const stage of current.stages.slice(2)) {
   Object.assign(current.cfg,current.defaults,stage.config);
   for(const id of [1,2]){
     current.resetWorld(stage.route);
     const w=current.world;w.targetId=id;w.targetPhase=stage.route.entry(id);current.placeTarget();
-    const end=w.targetPhase+2*Math.PI;
+    const end=w.targetPhase+(stage.route.cycle??2*Math.PI);
     let clearance=Infinity,minHeight=Infinity,maxHeight=-Infinity,nearest=Infinity,farthest=0;
+    let stoppedTicks=0;
     let lowAngle=90,highAngle=0,climbs=false,descends=false,cruises=false;
     while(w.targetPhase<end) {
       current.step();
       clearance=Math.min(clearance,w.target.y-current.floorHeight(w.target.x,w.target.z));
       const range=w.target.distanceTo(current.origin);
-      if(stage.id==='03'){
+      if(stage.id==='04'){
         for(let d=1;d<range;d+=1){
           const fraction=d/range;
           const y=current.origin.y+(w.target.y-current.origin.y)*fraction;
@@ -54,13 +55,18 @@ for(const stage of current.stages.slice(1)) {
       const dy=w.target.y-w.oldTarget.y;
       climbs ||= dy>.01;descends ||= dy<-.01;cruises ||= dy===0;
       const dx=w.target.x-w.oldTarget.x,dz=w.target.z-w.oldTarget.z;
+      if(stage.id==='05' && Math.hypot(dx,dz)<1e-9){stoppedTicks++;continue}
       assert.ok((Math.cos(w.yaw)*dx-Math.sin(w.yaw)*dz)/Math.hypot(dx,dz)>.99,'Drone faces along its track');
     }
     console.log('Stage',stage.id,'target',id,'range',nearest.toFixed(1),farthest.toFixed(1),'elevation',lowAngle.toFixed(1),highAngle.toFixed(1),'height change',(maxHeight-minHeight).toFixed(1));
     assert.ok(clearance>1.5,'Route crosses terrain');
-    if(stage.id==='02'){
+    if(stage.id==='03'){
       assert.equal(maxHeight,minHeight);
       assert.ok(nearest<15 && farthest>75 && highAngle>75 && highAngle<84,'Track must pass within view overhead and recede offshore');
+    }else if(stage.id==='05'){
+      const stop=stoppedTicks*current.dt/4, travel=w.time/4-stop;
+      console.log('Seconds per stop and movement:',stop.toFixed(2),travel.toFixed(2));
+      assert.ok(Math.abs(stop-1.418)<.02 && Math.abs(travel-3.587)<.02 && farthest-nearest>15,'Stop and travel durations');
     }else{
       assert.ok(nearest>=68 && nearest<=80 && farthest<=112,'Full crossing stays within the adjusted range');
       assert.ok(maxHeight-minHeight>=20 && highAngle-lowAngle>12,'Height change must remain visible');

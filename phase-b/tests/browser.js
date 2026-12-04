@@ -49,17 +49,29 @@ function preview(){
   return pic.toDataURL('image/webp',.89).split(',')[1];
 }
 function exercise(){
-  let camera,scene,rocket;
+  let camera,scene;
+  const rocketViews=[];
   THREE.Scene.prototype.onBeforeRender=function(renderer,s,c){camera=c;scene=s};
   const makeRocket=U.rocketModel;
-  U.rocketModel=function(...args){rocket=makeRocket(...args);return rocket};
+  U.rocketModel=function(...args){const view=makeRocket(...args);rocketViews.push(view);return view};
   frames(1);check(camera&&mode()==='standby','WebGL title');
-  click('start');check(cards().length===3&&cards()[1].querySelector('button').disabled,'initial locks');
+  click('start');check(cards().length===5&&cards()[1].querySelector('button').disabled,'initial locks');
   enter(0);look(-71,-34);fire();check(w.hits===0&&w.shots===1,'UI fired and hit immediately');
   until(()=>w.hits===1,'Phase A hip-fire shot hit');
   complete();check($('score').textContent.includes('100%'),'first result');
-  click('next-stage');check(U.cfg.speed===1.4&&w.hits===0&&w.shots===0,'advance to 02');
-  check($('range-name').textContent.includes('Low Pass'),'stage 02 title');
+  click('result-select');check(cards()[2].querySelector('button').disabled,'Still Air required');
+  enter(1);check($('range-name').textContent.includes('Still Air'),'stage 02');
+  for(const range of [60,97.5,135]){
+    until(()=>!w.wasHit,'next stationary target');
+    const point=w.target.clone();
+    check(Math.abs(point.distanceTo(U.origin)-range)<.01,'stationary range');
+    look(100,0);fire();frames(9);look(-100,0);
+    check(point.equals(w.target)&&!w.wasHit,'miss moved stationary target');
+    hit();
+  }
+  complete();
+  click('next-stage');check(U.cfg.speed===1.4&&w.hits===0&&w.shots===0,'advance to 03');
+  check($('range-name').textContent.includes('Low Pass'),'stage 03 title');
   frames(1,0);
   const entry=w.target.clone(),project=()=>w.target.clone().project(camera);
   check(Math.abs(project().x)<1 && Math.abs(project().y)<1,'orbit starts in view');
@@ -67,12 +79,16 @@ function exercise(){
   check(w.target.y===entry.y && entry.distanceTo(U.origin)>4*w.target.distanceTo(U.origin),'approach at constant height');
   look(0,-570);frames(1,0);check(Math.abs(project().y)<1,'overhead pass visible looking up');
   hit();until(()=>!w.wasHit,'respawn');check(w.target.x*entry.x<0,'mirrored orbit entry');
-  complete();click('next-stage');check(U.cfg.distance===78 && $('range-name').textContent.includes('Rise and Fall'),'advance to 03');
+  complete();click('next-stage');check(U.cfg.distance===78 && $('range-name').textContent.includes('Rise and Fall'),'advance to 04');
   frames(1,0);
   const startY=project().y;
   frames(16);check(project().y-startY>.3,'climb visible in the starting view');
   const crest=project().y;
   frames(30);check(crest-project().y>.3,'descent visible in the same view');
+  complete();
+  click('next-stage');check($('range-name').textContent.includes('Stop & Go'),'stage 05');
+  const stopped=w.target.clone();frames(4);check(stopped.equals(w.target),'initial pause');
+  frames(12);check(w.target.distanceTo(stopped)>5,'moves after pause');
   complete();
   check($('next-stage').hidden,'last stage navigation');click('result-select');
   check(cards().every(row=>row.querySelector('button').disabled===false),'all stages open');
@@ -89,6 +105,7 @@ function exercise(){
   const start=camera.position.clone();
   window.dispatchEvent(new KeyboardEvent('keydown',{key:'w'}));
   fire();fire();check(w.shots===1,'reload gate');frames(1,150);
+  const rocket=rocketViews.find(view=>view.g.parent===scene);
   const smoke=scene.children.find(obj=>obj.isMesh&&obj.geometry.attributes.color?.itemSize===4&&obj.frustumCulled===false);
   check(smoke?.geometry.drawRange.count>0&&rocket.g.parent===scene&&rocket.flames.visible,'3D rocket, flame and trail');
   const near=rocket.g.position.distanceTo(camera.position);
@@ -113,5 +130,5 @@ function exercise(){
     return JSON.stringify([w.time,w.target,w.rockets,w.reloadLeft]);
   }
   check(sampleRate(30)===sampleRate(144),'frame cadence changed the simulated state');
-  return '01 / 02 / 03, retry, best, practice isolation, free shooting, ADS, smoke, impact and aftermath';
+  return '01-05, retry, best, practice isolation, free shooting, ADS, smoke, impact and aftermath';
 }

@@ -25,16 +25,20 @@
   }
   const progress=read(progressKey), profiles=read(debugKey);
   function best(stage){
-    const value=progress.records[stage.id];
+    const value=progress.records[stage.saveId];
     return Number.isSafeInteger(value)&&value>=stage.quota?value:null;
   }
+  // Old saves granted Low Pass immediately after First Contact.
+  // Persist false on new saves so a reload cannot bypass Still Air.
+  progress.legacyLowPass ??= best(stages[0])!==null;
   function unlocked(stage){
     const index=stages.indexOf(stage);
-    return index>=0 && stages.slice(0,index).every(previous=>best(previous)!==null);
+    return index>=0 && stages.slice(0,index).every(previous=>
+      best(previous)!==null || (previous.saveId==='still-air' && progress.legacyLowPass===true));
   }
   const percent=(hits,shots)=>(shots?100*hits/shots:0).toLocaleString('ja-JP',{maximumFractionDigits:1})+'%';
   let control,active=null,practice=false,finishing=false,resultAt=Infinity,recordNote='';
-  function profileId(){return active?.id||'free'}
+  function profileId(){return active?.saveId||'free'}
   function profile(){
     const stored=profiles.records[profileId()]||{}, config={};
     for(const field of $('controls').querySelectorAll('input')){
@@ -107,14 +111,15 @@
       finishing=true;
       $('configure').hidden=true;
       const prior=best(active);
+      const next=stages[stages.indexOf(active)+1];
+      const opensNext=next && !unlocked(next);
       if(practice)recordNote='練習なので通常の記録は更新されません。';
       else{
         if(prior===null || world.shots<prior){
-          progress.records[active.id]=world.shots;save(progressKey,progress);
+          progress.records[active.saveId]=world.shots;save(progressKey,progress);
           recordNote=prior===null?'初クリア。自己ベストを記録しました。':'自己ベストを更新しました。';
         }else recordNote='今回の挑戦を完了しました。';
-        const next=stages[stages.indexOf(active)+1];
-        if(prior===null&&next)recordNote+=' ステージ '+next.id+' を解放しました。';
+        if(opensNext)recordNote+=' ステージ '+next.id+' を解放しました。';
       }
     }
     if(finishing && world.events.some(event=>event.type==='crash'))resultAt=world.time+.90;
@@ -138,6 +143,14 @@
     const select=()=>control.setMode('selection');
     $('start').onclick=$('leave-run').onclick=$('result-select').onclick=select;
     $('back-title').onclick=()=>{control.setMode('standby');$('start').focus()};
+    $('reset-progress').onclick=()=>{
+      if(!confirm('全ステージのクリア・解放状況と自己ベストを消去して、01から始めます。練習・自由射撃の設定は残ります。元に戻せません。リセットしますか？'))return;
+      try{localStorage.removeItem(progressKey)}
+      catch{warn('進捗を消去できませんでした。ブラウザーの保存設定を確認してください。');return}
+      progress.records={};
+      progress.legacyLowPass=false;
+      select();
+    };
     $('free').onclick=()=>launch(null,true);
     $('retry-stage').onclick=()=>launch(active,practice);
     $('next-stage').onclick=()=>{const next=stages[stages.indexOf(active)+1];if(next)launch(next)};
