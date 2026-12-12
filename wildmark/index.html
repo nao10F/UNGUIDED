@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c2324">
+  <title>WILDMARK ｜ UNGUIDED</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><path d="M3 4h5q4 0 4 3 0-3 4-3h5v15h-5q-4 0-4 2 0-2-4-2H3zM12 7v14"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="mountain" viewBox="0 0 24 24"><path d="M1 19 9 5l8 14H1Zm12-9 3-5 7 14h-6M6 11l3 2 2-2 3 2"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+    <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="tally" viewBox="0 0 24 24"><path d="M4 5v14m5-14v14m5-14v14m5-14v14M2 18 22 6"/></symbol>
+    <symbol id="point" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  </svg>
+  <canvas id="world" aria-label="ハンティングフィールド"></canvas>
+  <main id="home">
+    <header>
+      <div class="brand"><i></i>UNGUIDED</div>
+      <div class="tools">
+        <button id="gear-button"><svg><use href="#point"/></svg>装備 <span id="bank"></span></button>
+        <button id="how"><svg><use href="#help"/></svg>遊び方</button>
+        <button id="sound" aria-label="音声" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+      </div>
+    </header>
+    <section class="menu">
+      <h1 aria-label="WILDMARK">
+        <svg viewBox="0 0 600 130" aria-hidden="true">
+          <defs>
+            <filter id="grain" x="-2%" width="104%">
+              <feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="3"/>
+              <feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.8 0 0 0 -.42"/>
+              <feComposite in="SourceGraphic" operator="in"/>
+            </filter>
+          </defs>
+          <text x="0" y="120" textLength="596" lengthAdjust="spacingAndGlyphs" filter="url(#grain)">WILDMARK</text>
+        </svg>
+      </h1>
+      <div class="sub"><svg><use href="#target"/></svg>ワイルドマーク</div>
+      <div class="setup">
+        <div class="stage">
+          <div>
+            <div class="eyebrow"><svg><use href="#mountain"/></svg><span id="stage-num"></span></div>
+            <h2 id="stage-name"></h2>
+          </div>
+          <div class="arrows">
+            <button id="prev" aria-label="前のステージ"><svg><use href="#chevron"/></svg></button>
+            <button id="next" aria-label="次のステージ"><svg><use href="#chevron"/></svg></button>
+          </div>
+        </div>
+        <div class="goals" id="stage-goals"></div>
+        <div class="difficulty" role="group" aria-label="難易度">
+          <button id="easy" aria-pressed="true">イージー</button>
+          <button id="normal" aria-pressed="false">ノーマル</button>
+        </div>
+        <p id="assist"></p>
+        <button class="primary" id="start"><svg><use href="#target"/></svg><span>狩りを始める</span><svg><use href="#arrow"/></svg></button>
+        <div id="best"></div>
+      </div>
+    </section>
+    <footer><span><kbd>1 / 2</kbd>武器切替</span><span><kbd>マウス</kbd>視点移動</span><span><kbd>左クリック</kbd>発射</span><span><kbd>右長押し</kbd>ズーム</span><span><kbd>Esc</kbd>一時停止</span></footer>
+  </main>
+  <section id="hud" hidden>
+    <div id="scope" hidden></div>
+    <div id="live">
+      <div class="stats">
+        <div class="site"><div class="eyebrow" id="site"></div><b id="location"></b></div>
+        <div class="numbers">
+          <div><svg><use href="#tally"/></svg><label>仕留めた数</label><b id="count"></b></div>
+          <div><svg><use href="#point"/></svg><label>ポイント</label><b id="points"></b></div>
+        </div>
+      </div>
+      <div class="timer"><svg><use href="#time"/></svg><b id="time-left"></b><i></i></div>
+      <div id="markers"></div>
+      <div id="spread" hidden></div><div id="reticle"></div>
+      <div id="help-line"></div>
+      <div class="load"><div id="slots"><span>1　ライフル</span><span>2　ショットガン</span></div><div id="weapon"></div><strong id="ammo"></strong><i></i></div>
+    </div>
+    <div id="message" role="status"></div>
+    <div id="film" hidden><span></span><small>Space / クリックで戻る</small></div>
+  </section>
+  <div class="veil" id="overlay" hidden>
+    <section class="panel" id="gear" hidden>
+      <div class="eyebrow">EQUIPMENT</div><h2>追加装備</h2>
+      <p>ステージ終了時の得点が累積します。必要ポイントに達すると解放され、何度でも無料で付け替えられます。</p>
+      <h3 id="balance"></h3><div id="upgrades"></div>
+      <button class="primary" id="gear-close">戻る</button>
+    </section>
+    <section class="panel" id="guide" hidden>
+      <div class="eyebrow">FIELD GUIDE</div><h2>遊び方</h2>
+      <p>制限時間内に、仕留めた数とポイントの両方を達成するとクリア。負傷したまま逃げた動物は減点されます。</p>
+      <div id="species"></div>
+      <p>イージーでは<span class="accent"> ◇ </span>が狙点の目安です。弾が届くまでに動物が移動するので、進行方向をよく見ましょう。</p>
+      <p>1 でライフル、2 でショットガンに切り替えます。散弾は粒ごとにダメージが入り、遠いほど威力が下がります。最初に命中した一発で仕留めるとボーナスを獲得します。</p>
+      <dl><dt>マウス移動</dt><dd>視点移動</dd><dt>左クリック / Space</dt><dd>発射・演出スキップ</dd><dt>右ボタン長押し</dt><dd>ズーム</dd><dt>Tab</dt><dd>直前の一発を再生</dd><dt>Esc / P</dt><dd>一時停止</dd></dl>
+      <button class="primary" id="close">戻る</button>
+    </section>
+    <section class="panel" id="pause" hidden>
+      <div class="eyebrow">PAUSE</div><h2>一時停止</h2>
+      <label>視点感度<input type="range" id="sensitivity" min=".4" max="2" step=".1" value="1"></label>
+      <label>命中カメラ<input type="checkbox" id="follow" checked></label>
+      <label>音声<input type="checkbox" id="audio" checked></label>
+      <button id="resume" class="primary">再開</button>
+      <div class="options"><button id="restart">やり直す</button><button class="back">タイトルへ</button></div>
+    </section>
+    <section class="panel" id="result" hidden>
+      <div class="eyebrow" id="result-stage"></div><h2 id="outcome"></h2>
+      <div id="total"></div>
+      <dl id="report"></dl>
+      <p id="record"></p>
+      <button class="primary" id="continue">次のステージへ</button>
+      <div class="options"><button id="retry">再挑戦</button><button class="back">タイトルへ</button></div>
+    </section>
+    <section class="panel" id="error" hidden>
+      <h2>3D画面を開始できません</h2>
+      <p>WebGL 2 対応のブラウザーでグラフィック アクセラレーションを有効にしてください。</p>
+      <button class="primary" onclick="location.reload()">再読み込み</button>
+    </section>
+  </div>
+  <script src="../phase-a/vendor/three.r180.min.js"></script>
+  <script src="../phase-a/simulation.js"></script>
+  <script src="../phase-a/range.js"></script>
+  <script src="../phase-a/effects.js"></script>
+  <script src="catalog.js"></script>
+  <script src="game.js"></script>
+  <script src="field.js"></script>
+  <script src="models.js"></script>
+  <script src="view.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
